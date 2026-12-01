@@ -14,10 +14,10 @@ In n8n: **Settings → Community Nodes → Install** and enter `n8n-nodes-formgo
 
 Starts the workflow when a form receives a submission.
 
-1. Add the **Formgong Trigger** node and copy its **Production URL**.
-2. In Formgong, open the form → **Webhooks** → add that URL.
-3. Paste the form's webhook **signing secret** into the node. Requests without a valid `X-Signature` (HMAC-SHA256 of the raw body) are then rejected with 401.
-4. Activate the workflow.
+1. Add the **Formgong Trigger** node, pick the **Formgong API** credential and choose the form.
+2. Activate the workflow. The node adds its own webhook to the form through the Formgong API and removes it again when you deactivate the workflow.
+
+Each request is checked against the form's signing key (`X-Signature`, HMAC-SHA256 of the raw body); one without a valid signature is rejected with 401. Formgong emails the account owner whenever a webhook is added this way.
 
 Output (one item per submission):
 
@@ -49,7 +49,13 @@ The node can also be used as a tool by n8n AI agents.
 
 ## Credentials
 
-**Formgong API**: a personal API token (starts with `fgp_`). Create it in the Formgong dashboard under **Account → API tokens** with the scopes you need (`forms:read`, `forms:write`, `submissions:read`). The trigger needs no credentials.
+**Formgong API**: a personal API token (starts with `fgp_`). Create it in the Formgong dashboard under **Settings → Integrations & API**:
+
+- `forms:read` is always included (list forms);
+- `forms:write` is needed by the trigger (it adds and removes its webhook) and by **Form → Create**;
+- `submissions:read` is needed by **Submission → Get Many**.
+
+Both nodes call the [Formgong REST API](https://formgong.com/en/docs/api/).
 
 Submitted field values are typed by website visitors. Treat them as untrusted data, especially when you pass them to an AI agent.
 
@@ -60,7 +66,7 @@ Tested with n8n 1.x. Requires a Formgong account (free plan works).
 ## Resources
 
 - [Formgong webhooks](https://formgong.com/en/docs/webhooks/)
-- [Formgong API tokens and MCP](https://formgong.com/en/docs/mcp/)
+- [Formgong REST API](https://formgong.com/en/docs/api/)
 - [n8n community nodes](https://docs.n8n.io/integrations/#community-nodes)
 
 ## License

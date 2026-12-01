@@ -9,7 +9,7 @@ import {
 	type INodeType,
 	type INodeTypeDescription,
 } from 'n8n-workflow';
-import { formgongTool } from './GenericFunctions';
+import { formgongRequest, segment } from './GenericFunctions';
 
 export class Formgong implements INodeType {
 	description: INodeTypeDescription = {
@@ -128,7 +128,7 @@ export class Formgong implements INodeType {
 	methods = {
 		loadOptions: {
 			async getForms(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
-				const result = await formgongTool.call(this, 'list_forms');
+				const result = await formgongRequest.call(this, 'GET', '/forms');
 				const forms = (result.forms as IDataObject[] | undefined) ?? [];
 				return forms.map((form) => ({ name: String(form.name), value: String(form.id) }));
 			},
@@ -144,21 +144,20 @@ export class Formgong implements INodeType {
 				const operation = this.getNodeParameter('operation', i) as string;
 				let rows: IDataObject[] = [];
 				if (resource === 'form' && operation === 'getAll') {
-					const result = await formgongTool.call(this, 'list_forms');
+					const result = await formgongRequest.call(this, 'GET', '/forms');
 					rows = ((result.forms as IDataObject[] | undefined) ?? []).map((form) => ({
 						...form,
 						endpoint: result.endpoint,
 					}));
 				} else if (resource === 'form' && operation === 'create') {
-					const result = await formgongTool.call(this, 'create_form', {
+					const result = await formgongRequest.call(this, 'POST', '/forms', {
 						name: this.getNodeParameter('name', i) as string,
 						notify_email: this.getNodeParameter('notifyEmail', i) as boolean,
 					});
 					rows = [result];
 				} else if (resource === 'submission' && operation === 'getAll') {
 					const formId = this.getNodeParameter('formId', i) as string;
-					const result = await formgongTool.call(this, 'list_recent_submissions', {
-						form_id: formId,
+					const result = await formgongRequest.call(this, 'GET', `/forms/${segment(formId)}/submissions`, undefined, {
 						limit: this.getNodeParameter('limit', i) as number,
 						include_spam: this.getNodeParameter('includeSpam', i) as boolean,
 					});

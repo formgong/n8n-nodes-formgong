@@ -1,9 +1,9 @@
 {
 	"name": "n8n-nodes-formgong",
-	"version": "0.1.1",
+	"version": "0.2.0",
 	"description": "n8n nodes for Formgong, a form backend: trigger on new form submissions (signed webhooks), list and create forms, read submissions.",
 	"license": "MIT",
-	"homepage": "https://formgong.com/en/docs/webhooks/",
+	"homepage": "https://formgong.com/en/docs/api/",
 	"keywords": [
 		"n8n-community-node-package",
 		"formgong",

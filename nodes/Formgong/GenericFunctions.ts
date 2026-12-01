@@ -1,47 +1,43 @@
-import type { IDataObject, IExecuteFunctions, IHookFunctions, ILoadOptionsFunctions, JsonObject } from 'n8n-workflow';
-import { NodeApiError, NodeOperationError } from 'n8n-workflow';
-
-type McpResult = {
-	content?: Array<{ type: string; text?: string }>;
-	structuredContent?: IDataObject;
-	isError?: boolean;
-};
-
-type McpResponse = {
-	result?: McpResult;
-	error?: { code: number; message: string };
-};
+import type {
+	IDataObject,
+	IExecuteFunctions,
+	IHookFunctions,
+	IHttpRequestMethods,
+	IHttpRequestOptions,
+	ILoadOptionsFunctions,
+	JsonObject,
+} from 'n8n-workflow';
+import { NodeApiError } from 'n8n-workflow';
 
 /**
- * Calls one Formgong tool through its MCP endpoint (JSON-RPC over HTTPS, stateless).
- * Returns the tool's structured result; tool and protocol errors become n8n errors.
+ * Calls the Formgong REST API (https://formgong.com/en/docs/api/). `path` is relative to /api/v1.
+ * Errors come back as { error: { code, message } } and become n8n API errors.
  */
-export async function formgongTool(
+export async function formgongRequest(
 	this: IExecuteFunctions | ILoadOptionsFunctions | IHookFunctions,
-	name: string,
-	args: IDataObject = {},
+	method: IHttpRequestMethods,
+	path: string,
+	body?: IDataObject,
+	qs?: IDataObject,
 ): Promise<IDataObject> {
 	const credentials = await this.getCredentials('formgongApi');
 	const baseUrl = String(credentials.baseUrl || 'https://formgong.com').replace(/\/+$/, '');
-	let response: McpResponse;
+	const options: IHttpRequestOptions = {
+		method,
+		url: `${baseUrl}/api/v1${path}`,
+		headers: { Accept: 'application/json' },
+		json: true,
+	};
+	if (body) options.body = body;
+	if (qs) options.qs = qs;
 	try {
-		response = (await this.helpers.httpRequestWithAuthentication.call(this, 'formgongApi', {
-			method: 'POST',
-			url: `${baseUrl}/mcp`,
-			headers: { Accept: 'application/json' },
-			body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } },
-			json: true,
-		})) as McpResponse;
+		return (await this.helpers.httpRequestWithAuthentication.call(this, 'formgongApi', options)) as IDataObject;
 	} catch (error) {
 		throw new NodeApiError(this.getNode(), error as JsonObject);
 	}
-	if (response.error) {
-		throw new NodeOperationError(this.getNode(), `Formgong: ${response.error.message}`);
-	}
-	const result = response.result ?? {};
-	if (result.isError || !result.structuredContent) {
-		const text = result.content?.find((part) => part.type === 'text')?.text ?? 'Unknown error';
-		throw new NodeOperationError(this.getNode(), `Formgong: ${text}`);
-	}
-	return result.structuredContent;
+}
+
+/** Path segment for an id typed by the user or taken from an expression. */
+export function segment(id: string): string {
+	return encodeURIComponent(id.trim());
 }

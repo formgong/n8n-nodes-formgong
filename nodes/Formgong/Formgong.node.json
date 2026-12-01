@@ -4,7 +4,7 @@
 	"codexVersion": "1.0",
 	"categories": ["Communication", "Marketing & Content"],
 	"resources": {
-		"credentialDocumentation": [{ "url": "https://formgong.com/en/docs/mcp/" }],
+		"credentialDocumentation": [{ "url": "https://formgong.com/en/docs/api/" }],
 		"primaryDocumentation": [{ "url": "https://formgong.com/en/docs/webhooks/" }]
 	}
 }

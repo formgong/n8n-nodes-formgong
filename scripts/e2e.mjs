@@ -15,10 +15,12 @@ const helpers = {
 	// Like n8n: the credential's token goes into the Authorization header of this one request.
 	async httpRequestWithAuthentication(name, opts) {
 		const credentials = await this.getCredentials(name);
-		const res = await fetch(opts.url, {
+		const url = new URL(opts.url);
+		for (const [key, value] of Object.entries(opts.qs ?? {})) url.searchParams.set(key, String(value));
+		const res = await fetch(url, {
 			method: opts.method,
-			headers: { ...opts.headers, 'content-type': 'application/json', authorization: `Bearer ${credentials.apiToken}` },
-			body: JSON.stringify(opts.body),
+			headers: { ...opts.headers, ...(opts.body ? { 'content-type': 'application/json' } : {}), authorization: `Bearer ${credentials.apiToken}` },
+			body: opts.body ? JSON.stringify(opts.body) : undefined,
 		});
 		const text = await res.text();
 		if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`), { httpCode: String(res.status) });
