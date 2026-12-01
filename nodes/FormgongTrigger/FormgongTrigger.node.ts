@@ -9,7 +9,7 @@ import {
 	type IWebhookFunctions,
 	type IWebhookResponseData,
 } from 'n8n-workflow';
-import { formgongTool } from '../Formgong/GenericFunctions';
+import { formgongRequest, segment } from '../Formgong/GenericFunctions';
 import { validSignature } from './signature';
 
 type HookData = { webhookId?: string; signingKey?: string; formId?: string };
@@ -60,7 +60,7 @@ export class FormgongTrigger implements INodeType {
 	methods = {
 		loadOptions: {
 			async getForms(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
-				const result = await formgongTool.call(this, 'list_forms');
+				const result = await formgongRequest.call(this, 'GET', '/forms');
 				const forms = (result.forms as IDataObject[] | undefined) ?? [];
 				return forms.map((form) => ({ name: String(form.name), value: String(form.id) }));
 			},
@@ -74,7 +74,7 @@ export class FormgongTrigger implements INodeType {
 				const data = this.getWorkflowStaticData('node') as HookData;
 				const formId = this.getNodeParameter('formId') as string;
 				if (!data.webhookId || data.formId !== formId) return false;
-				const result = await formgongTool.call(this, 'list_webhooks', { form_id: formId });
+				const result = await formgongRequest.call(this, 'GET', `/forms/${segment(formId)}/webhooks`);
 				const url = this.getNodeWebhookUrl('default');
 				const webhooks = (result.webhooks as IDataObject[] | undefined) ?? [];
 				return webhooks.some((webhook) => webhook.id === data.webhookId && webhook.url === url);
@@ -82,8 +82,7 @@ export class FormgongTrigger implements INodeType {
 			async create(this: IHookFunctions): Promise<boolean> {
 				const data = this.getWorkflowStaticData('node') as HookData;
 				const formId = this.getNodeParameter('formId') as string;
-				const result = await formgongTool.call(this, 'create_webhook', {
-					form_id: formId,
+				const result = await formgongRequest.call(this, 'POST', `/forms/${segment(formId)}/webhooks`, {
 					url: this.getNodeWebhookUrl('default') as string,
 				});
 				data.webhookId = String((result.webhook as IDataObject).id);
@@ -95,7 +94,7 @@ export class FormgongTrigger implements INodeType {
 				const data = this.getWorkflowStaticData('node') as HookData;
 				if (data.webhookId && data.formId) {
 					try {
-						await formgongTool.call(this, 'delete_webhook', { form_id: data.formId, webhook_id: data.webhookId });
+						await formgongRequest.call(this, 'DELETE', `/forms/${segment(data.formId)}/webhooks/${segment(data.webhookId)}`);
 					} catch (error) {
 						this.logger.warn('Formgong: could not remove the webhook', { error: (error as Error).message });
 						return false;
