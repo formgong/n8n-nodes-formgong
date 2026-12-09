@@ -69,7 +69,7 @@ export class Formgong implements INodeType {
 					{
 						name: 'Get Many',
 						value: 'getAll',
-						description: 'Get the most recent submissions of a form',
+						description: 'Get the most recent submissions of a form, up to 50 (there are no older pages)',
 						action: 'Get many submissions',
 					},
 				],
@@ -86,13 +86,22 @@ export class Formgong implements INodeType {
 				description: 'Shown in the dashboard and in the email subject',
 			},
 			{
-				displayName: 'Email Notifications',
-				name: 'notifyEmail',
-				type: 'boolean',
-				default: true,
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
 				displayOptions: { show: { resource: ['form'], operation: ['create'] } },
-				description:
-					'Whether to email submissions to the account address (each one on Pro and Business, a daily digest on Free)',
+				options: [
+					{
+						displayName: 'Email Notifications',
+						name: 'notifyEmail',
+						type: 'boolean',
+						default: true,
+						description:
+							'Whether to email submissions to the account address (each one on Pro and Business, a daily digest on Free)',
+					},
+				],
 			},
 			{
 				displayName: 'Form Name or ID',
@@ -115,12 +124,21 @@ export class Formgong implements INodeType {
 				description: 'Max number of results to return',
 			},
 			{
-				displayName: 'Include Spam',
-				name: 'includeSpam',
-				type: 'boolean',
-				default: false,
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
 				displayOptions: { show: { resource: ['submission'] } },
-				description: 'Whether to include submissions marked as spam',
+				options: [
+					{
+						displayName: 'Include Spam',
+						name: 'includeSpam',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to include submissions marked as spam',
+					},
+				],
 			},
 		],
 	};
@@ -150,16 +168,18 @@ export class Formgong implements INodeType {
 						endpoint: result.endpoint,
 					}));
 				} else if (resource === 'form' && operation === 'create') {
+					const options = this.getNodeParameter('options', i, {}) as { notifyEmail?: boolean };
 					const result = await formgongRequest.call(this, 'POST', '/forms', {
 						name: this.getNodeParameter('name', i) as string,
-						notify_email: this.getNodeParameter('notifyEmail', i) as boolean,
+						notify_email: options.notifyEmail ?? true,
 					});
 					rows = [result];
 				} else if (resource === 'submission' && operation === 'getAll') {
 					const formId = this.getNodeParameter('formId', i) as string;
+					const options = this.getNodeParameter('options', i, {}) as { includeSpam?: boolean };
 					const result = await formgongRequest.call(this, 'GET', `/forms/${segment(formId)}/submissions`, undefined, {
 						limit: this.getNodeParameter('limit', i) as number,
-						include_spam: this.getNodeParameter('includeSpam', i) as boolean,
+						include_spam: options.includeSpam ?? false,
 					});
 					rows = ((result.submissions as IDataObject[] | undefined) ?? []).map((submission) => ({
 						form_id: formId,

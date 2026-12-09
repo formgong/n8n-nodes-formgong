@@ -35,7 +35,7 @@ Output (one item per submission):
 }
 ```
 
-The **Send test** button in Formgong sends `"event": "webhook.test"`; turn off **Include Test Events** to ignore it.
+The **Send test** button in Formgong sends `"event": "webhook.test"`; under **Options**, add **Include Test Events** and turn it off to ignore it.
 
 ### Formgong
 

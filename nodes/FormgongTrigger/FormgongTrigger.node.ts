@@ -47,12 +47,21 @@ export class FormgongTrigger implements INodeType {
 					'The form to watch. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 			},
 			{
-				displayName: 'Include Test Events',
-				name: 'includeTestEvents',
-				type: 'boolean',
-				default: true,
-				description:
-					'Whether to start the workflow for the "Send test" button in Formgong (event webhook.test)',
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				options: [
+					{
+						displayName: 'Include Test Events',
+						name: 'includeTestEvents',
+						type: 'boolean',
+						default: true,
+						description:
+							'Whether to start the workflow for the "Send test" button in Formgong (event webhook.test)',
+					},
+				],
 			},
 		],
 	};
@@ -117,7 +126,8 @@ export class FormgongTrigger implements INodeType {
 			return { noWebhookResponse: true };
 		}
 		const body = (req.body ?? {}) as IDataObject;
-		const includeTest = this.getNodeParameter('includeTestEvents', true) as boolean;
+		const options = this.getNodeParameter('options', {}) as { includeTestEvents?: boolean };
+		const includeTest = options.includeTestEvents ?? true;
 		if (!includeTest && body.event === 'webhook.test') return { webhookResponse: 'ignored test event' };
 		return { workflowData: [this.helpers.returnJsonArray(body)] };
 	}
