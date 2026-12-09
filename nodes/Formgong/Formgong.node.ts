@@ -69,7 +69,7 @@ export class Formgong implements INodeType {
 					{
 						name: 'Get Many',
 						value: 'getAll',
-						description: 'Get the most recent submissions of a form',
+						description: 'Get the most recent submissions of a form, up to 50 (there are no older pages)',
 						action: 'Get many submissions',
 					},
 				],
@@ -121,8 +121,7 @@ export class Formgong implements INodeType {
 				typeOptions: { minValue: 1, maxValue: 50 },
 				default: 50,
 				displayOptions: { show: { resource: ['submission'] } },
-				description:
-					'Max number of results to return. Formgong returns only the most recent submissions of a form, up to 50; there are no older pages to fetch.',
+				description: 'Max number of results to return',
 			},
 			{
 				displayName: 'Options',
