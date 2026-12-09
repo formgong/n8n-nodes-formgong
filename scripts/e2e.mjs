@@ -49,7 +49,7 @@ const forms = await run({ resource: 'form', operation: 'getAll' });
 assert.ok(forms.length >= 1 && forms[0].access_key?.startsWith('fk_'));
 ok(`form getAll: ${forms.length} form(s)`);
 
-const [created] = await run({ resource: 'form', operation: 'create', name: `n8n e2e ${Date.now()}`, notifyEmail: false });
+const [created] = await run({ resource: 'form', operation: 'create', name: `n8n e2e ${Date.now()}`, options: { notifyEmail: false } });
 const formId = created.form.id;
 assert.match(created.form.access_key, /^fk_/);
 ok('form create');
@@ -64,7 +64,7 @@ const submit = await fetch(`${base}/submit`, {
 	body: JSON.stringify({ access_key: created.form.access_key, name: 'Ada', email: 'ada@example.com', message: 'n8n e2e' }),
 });
 assert.equal((await submit.json()).success, true);
-const submissions = await run({ resource: 'submission', operation: 'getAll', formId, limit: 5, includeSpam: false });
+const submissions = await run({ resource: 'submission', operation: 'getAll', formId, limit: 5, options: { includeSpam: false } });
 assert.equal(submissions.length, 1);
 assert.equal(submissions[0].fields.message, 'n8n e2e');
 assert.equal(submissions[0].form_id, formId);
@@ -89,7 +89,7 @@ const deliver = async (signature, payload = body) => {
 	const response = { status: (code) => ((status = code), { send: () => undefined }) };
 	const request = { rawBody: Buffer.from(payload), body: JSON.parse(payload), header: (name) => (name === 'x-signature' ? signature : undefined) };
 	const out = await new FormgongTrigger().webhook.call(
-		context({ includeTestEvents: true }, { getRequestObject: () => request, getResponseObject: () => response, getWorkflowStaticData: () => staticData }),
+		context({ options: { includeTestEvents: true } }, { getRequestObject: () => request, getResponseObject: () => response, getWorkflowStaticData: () => staticData }),
 	);
 	return { status, out };
 };
